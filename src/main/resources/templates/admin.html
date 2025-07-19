@@ -136,6 +136,7 @@
             }
             
             let allTasks = [];
+            let flag=false;
             async function showList(userId){
                 try{
                 const response = await fetch(`/user/${userId}`);
@@ -226,34 +227,46 @@
             async function closeWindow(){
                 document.getElementById('taskModal').style.display = "none";
             }
-            async function showDetails(taskId){
-                console.log("Поиск задачи с ID:", taskId, "в массиве:", allTasks);
-    
-                const numTaskId = Number(taskId);
-                
-                const task = allTasks.find(t => t.id === numTaskId);
-                
-                if (!task) {
-                    console.error("Задача не найдена. Доступные ID:", allTasks.map(t => t.id));
-                    document.getElementById('detailList').innerHTML = '<p style="color:red;">Задача не найдена.</p>';
-                    return;
-                }
 
-                const detailList = document.getElementById('detailList');
-                const emptyBarHtml = document.getElementById('empty_bar').outerHTML; 
-                detailList.innerHTML = `
-                    <div class="details-form" id="detail-form">
+            let currentDetailId = null; 
+            async function showDetails(taskId){
+                    const numTaskId = Number(taskId);
+                    const task = allTasks.find(t => t.id === numTaskId);
+
+                    const detailList = document.getElementById('detailList');
+                    if (currentDetailId === numTaskId) {
+                        detailList.innerHTML = '<h1 class="subtitle__empty__details" id="empty_bar">Выберите интересующую задачу</h1>';
+                        currentDetailId = null;
+                        return;
+                    }
+
+                    detailList.innerHTML = '';
+
+                    if (!task) {
+                        console.error("Задача не найдена. Доступные ID:", allTasks.map(t => t.id));
+                        detailList.innerHTML = '<p style="color:red;">Задача не найдена.</p>';
+                        return;
+                    }
+
+                    const detailForm = document.createElement('div');
+                    detailForm.className = 'details-form';
+                    detailForm.id = 'detail-form';
+                    detailForm.innerHTML = `
                         <h2>${task.title}</h2>
                         <p style="display: block;"><strong>Описание:</strong> ${(task.description ?? 'Нет описания').replace(/\n/g, '<br>')}</p>
                         <p><strong>Статус:</strong> ${task.status || 'Не указан'}</p>
                         <p><strong>Срок выполнения:</strong> ${task.deadline || 'Не указан'}</p>
                         <button class="edit-button" style="margin-top:-7px" id="closeDetails"> Закрыть </button>
-                    </div>
-                `;
+                    `;
 
-                document.getElementById('closeDetails').addEventListener('click', () => {
-                    detailList.innerHTML = emptyBarHtml;
-                });
+                    detailList.appendChild(detailForm);
+
+                    document.getElementById('closeDetails').addEventListener('click', () => {
+                        detailList.innerHTML = '<h1 class="subtitle__empty__details" id="empty_bar">Выберите интересующую задачу</h1>';
+                        currentDetailId = null;
+                    });
+
+                    currentDetailId = numTaskId;
             }
             window.onload = loadUsers;
         </script>
