@@ -1,9 +1,8 @@
 package com.example.entities;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -88,10 +87,13 @@ public class Tasks {
 		this.status = status;
 	}
 	
-	public void setDate(LocalDateTime date) {
-		this.date = date;
+	public void setFormattedDate(String dateString) {
+	       if (dateString == null || dateString.isEmpty()) {
+	           this.date = null;
+	           return;
+	       }
+	       this.date = LocalDate.parse(dateString).atStartOfDay();
 	}
-	
 	
 	
 }

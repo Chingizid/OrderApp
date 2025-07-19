@@ -45,14 +45,14 @@ public class AdminRestController {
 	@PostMapping("/admin")
 	public void createNewTask(@RequestParam ("title") String title,
 							  @RequestParam ("description") String desc,
-							  @RequestParam ("date") LocalDateTime date,
+							  @RequestParam ("date") String date,
 							  @RequestParam("userId") Integer userId ){
 		Users user = userRepo.findById(userId)
 	            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "User not found"));
 		Tasks task = new Tasks();
 		task.setTitle(title);
 		task.setDesc(desc);
-		task.setDate(date);
+		task.setFormattedDate(date);
 		task.setUsername(user);
 		task.setStatus("Новая");
 		taskRepo.save(task);
