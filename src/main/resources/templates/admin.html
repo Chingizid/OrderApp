@@ -16,6 +16,11 @@
             overflow-y: auto; 
             background: #9696da;
 		}
+        .details-form p {
+            word-wrap: break-word; 
+            white-space: pre-line;
+            margin-bottom: 10px;
+        }
         .details-form {
             position: relative;
             display: block; 
@@ -239,7 +244,7 @@
                 detailList.innerHTML = `
                     <div class="details-form" id="detail-form">
                         <h2>${task.title}</h2>
-                        <p><strong>Описание:</strong> ${task.description ?? 'Нет описания'}</p>
+                        <p style="display: block;"><strong>Описание:</strong> ${(task.description ?? 'Нет описания').replace(/\n/g, '<br>')}</p>
                         <p><strong>Статус:</strong> ${task.status || 'Не указан'}</p>
                         <p><strong>Срок выполнения:</strong> ${task.deadline || 'Не указан'}</p>
                         <button class="edit-button" style="margin-top:-7px" id="closeDetails"> Закрыть </button>
