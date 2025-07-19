@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/styles.css">
+    <title>Главная страница</title>
+    <style>
+    </style>
+</head>
+<body>
+<div class="title-form">
+    <h1 class="title-form__text">Здравствуйте <span th:text="${username}"></span>!</h1>
+</div>
+
+<div class="subtitle">
+    <h1>Список ваших задач:</h1>
+</div>
+
+<div class="subtitle__details" id="subtitle__details">
+    <h1>Подробности:</h1>
+</div>
+
+<div class="task-list" id="taskList"></div>
+<div class="modal-window" id="modal-window">
+    <h1 class="subtitle__empty__details" id="empty_bar">
+        Выберите интересующую задачу
+    </h1>
+    <div class="detail-form" id="detail-form">
+        <h2 id="detail-title">Название задачи</h2>
+        <p><strong>Описание:</strong> <span id="detail-description">Нет описания</span></p>
+        <p><strong>Статус:</strong> <span id="detail-status">Не указан</span></p>
+        <p><strong>Срок выполнения:</strong> <span id="detail-deadline">Не указан</span></p>
+
+        <div id="status-controls" style="margin-top: 10px;">
+            <select id="status-select" style="display: none;">
+                <option value="status-new">Новая</option>
+                <option value="status-in-progress">В работе</option>
+                <option value="status-completed">Завершена</option>
+            </select>
+            <button onclick="saveStatus()" style="display: none;" id="save-button">Сохранить</button>
+            <button onclick="toggleStatusEdit()">Изменить статус</button>
+        </div>
+        <button onclick="closeDetails()">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    function getStatusText(statusClass) {
+        switch (statusClass) {
+            case 'status-new': return 'Новая';
+            case 'status-in-progress': return 'В работе';
+            case 'status-completed': return 'Завершена';
+            default: return '';
+        }
+    }
+
+    let allTasks = [];
+    async function loadTasks() {
+        try {
+            const response = await fetch('/api/tasks');
+            if (!response.ok) throw new Error('Ошибка загрузки данных');
+
+            allTasks = await response.json();
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+
+            if (allTasks.length === 0) {
+                taskList.innerHTML = '<h1 class="subtitle__empty">Нет задач.</h1>';
+                return;
+            }
+
+            allTasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.className = 'task-item';
+                taskItem.innerHTML = `
+                    <div class="task-title">${task.title}</div>
+                    <button class="edit-button" onclick="showDetails('${task.id}')"> Выбрать </button>
+                    <span class="task-status ${task.status}">
+                        ${getStatusText(task.status)}
+                    </span>
+                    <span class="task-date ${isOverdue(task.deadline) ? 'overdue' : ''}">
+                        Срок: ${task.deadline || 'Не указан'} ${isOverdue(task.deadline) ? ' (Просрочено!)' : ''}
+                    </span>
+                `;
+                taskList.appendChild(taskItem);
+            });
+
+        } catch (error) {
+            console.error(error);
+            document.getElementById('taskList').innerHTML = '<p style="color:red;">Ошибка загрузки задач.</p>';
+        }
+    }
+
+    let currentTaskId = null;
+    function toggleStatusEdit() {
+        const select = document.getElementById('status-select');
+        const saveBtn = document.getElementById('save-button');
+        const task = allTasks.find(t => t.id == currentTaskId);
+
+        if (!task) return;
+
+        select.style.display = select.style.display === 'none' ? 'inline-block' : 'none';
+        saveBtn.style.display = saveBtn.style.display === 'none' ? 'inline-block' : 'none';
+        select.value = task.status;
+    }
+
+    async function saveStatus() {
+         const newStatus = document.getElementById('status-select').value;
+
+        if (!currentTaskId) {
+            alert("Задача не выбрана");
+            return;
+        }
+
+        const response = await fetch('/tasks/update-status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: currentTaskId,
+                status: newStatus
+            })
+        });
+
+        if (response.ok) {
+            alert("Статус обновлён");
+            closeDetails();
+            loadTasks();
+        } else {
+            alert("Ошибка при сохранении");
+        }
+    }
+
+    function showDetails(taskId) {
+        const task = allTasks.find(t => t.id == taskId);
+        if (!task) {
+            alert('Задача не найдена');
+            return;
+        }
+
+        currentTaskId = taskId;
+        document.getElementById('detail-title').textContent = task.title;
+        document.getElementById('detail-description').textContent = task.description ?? 'Нет описания';
+        document.getElementById('detail-status').textContent = getStatusText(task.status); 
+        document.getElementById('detail-deadline').textContent = task.deadline || 'Не указан';
+        document.getElementById('empty_bar').style.display = 'none';
+        document.getElementById('detail-form').style.display = "block";
+    }
+    function closeDetails(){
+        document.getElementById('detail-form').style.display = "none";
+        document.getElementById('empty_bar').style.display = "block";
+    }
+	function isOverdue(deadline) {
+	    if (!deadline) return false;
+	    const [day, month, year] = deadline.split('.');
+	    const deadlineDate = new Date(year, month - 1, day);
+	    const today = new Date();
+	    return deadlineDate < today;
+    }
+	window.onload = loadTasks;
+</script>
+</body>
+</html>

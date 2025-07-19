@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Органайзер - Вход</title>
+    <style>
+        .page {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            padding-top: 100px;
+            margin-bottom: 50px;
+        }
+
+        .header__title {
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .blocker{
+            display: none;
+            position: fixed;
+            height:100%;
+            width:100%;
+            top:0;
+            left:0;
+            z-index: 2;
+            background-color: rgba(255,255,255,0.7);
+        }
+
+        .blocked{
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .modal-window{
+            display: none;
+            position:fixed;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            padding: 20px;
+            z-index: 3;
+            background-color:#9696da;
+        }
+
+        .modal-window__close-btn {
+            margin-top: 15px;
+            padding: 5px 15px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+
+        .auth-form {
+            width: 300px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .auth-form__input {
+            width: 100%;
+            height: 50px;
+            padding: 0 15px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .auth-form__button {
+            width: 100%;
+            height: 50px;
+            font-size: 1.2rem;
+            background-color: #8d8de6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .auth-form__button:hover {
+            background-color: #7a7ad1;
+        }
+
+        .registration {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .registration__button {
+            width: 100px;
+            height: 30px;
+            background-color: #8d8de6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .registration__button:hover {
+            background-color: #7a7ad1;
+        }
+    </style>
+</head>
+<body class="page">
+    <div class="registration">
+        <a href = "/register">
+        	<button class="registration__button">Регистрация</button>
+		</a>
+    </div>
+
+    <div class="header">
+        <h1 class="header__title">Добро пожаловать<br>в органайзер</h1>
+    </div>
+
+    <div class="modal-window" id = "modal-window">
+        <h3>Ошибка</h3>
+        <p>Неверный логин или пароль</p>
+        <button class="modal-window__close-btn" onclick="closeWindow()"> Ок </button>
+    </div>
+    <div class="blocker" id="blocker"></div>
+    <form class="auth-form" id = "authForm">
+        <input class="auth-form__input" name ="login" type="text" placeholder="Введите логин">
+        <input class="auth-form__input" name ="password" type="password" placeholder="Введите пароль">
+        <button type="submit" class="auth-form__button">Войти</button>
+    </form>
+    <script>
+        document.getElementById('authForm').addEventListener('submit', async function(e){
+            e.preventDefault();
+
+        try {
+            const formData = new FormData(this);
+            const response = await fetch('/autentification', {
+                method: 'POST',
+                body: formData,
+                redirect: 'manual'
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                }
+
+            } else if (response.status === 409) {
+                const errorData = await response.json();
+                console.log("Ошибка от сервера:", errorData.error || "Неверный логин или пароль");
+                showWindow();
+
+            } else {
+                console.log("Неизвестная ошибка", response.status);
+                showWindow();
+            }
+
+        } catch (error) {
+            console.log("Не удалось получить ответ от сервера:", error);
+            showWindow();
+        }
+        })
+        function showWindow(){
+            document.getElementById('modal-window').style.display = 'block';
+            document.getElementById('blocker').style.display = 'block';
+        }
+
+        function closeWindow(){
+            document.getElementById("modal-window").style.display = 'none';
+            document.getElementById('blocker').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

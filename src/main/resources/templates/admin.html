@@ -1,0 +1,257 @@
+<!Doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+	<head>
+	<meta charset=UTF-8>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/create.css">
+	<style>
+		.users-list {
+            position: fixed;
+            width: 500px;
+            height: 74%;
+            border: 2px solid #030303;
+            border-radius: 8px;
+            top: 164px;
+            padding: 10px;
+            overflow-y: auto; 
+            background: #9696da;
+		}
+        .details-form {
+            position: relative;
+            display: block; 
+            background-color: white;
+            border-radius: 5px;
+            width: 350px;
+            height: auto;
+            margin-left: 12px;
+            margin-top: 15px;
+            padding: 15px;
+        }
+        .create-button{
+            position: fixed;
+            top: 25px;
+            right: 20px;
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+	</style>
+	</head>
+	<body>
+		<div class="title-form">
+		    <h1 class="title-form__text">Здравствуйте <span th:text="${username}"></span>!</h1>
+            <button class="create-button" onclick="createTask()">Создать задачу</button>
+		</div>
+
+		<div class="subtitle">
+		    <h1>Список сотрудников:</h1>
+		</div>
+		<div class="users-list" id="usersList"></div>
+        <div class="subtitle" style="margin-left:550px;">
+            <h1>Задачи сотрудника:</h1>
+        </div>
+        <div class="users-list" style="left:550px" id="taskList">
+            <h1 class="subtitle__empty__details" id="empty_bar">
+                Выберите интересующего сотрудника
+            </h1>
+        </div>
+        <div class="subtitle" style="margin-left: 1100px;">
+            <h1>Подробности:</h1>
+        </div>
+        <div class="users-list" style="left:1090px; width:400px;" id="detailList">
+            <h1 class="subtitle__empty__details" id="empty_bar">
+                Выберите интересующую задачу
+            </h1>
+        </div>
+
+        <div id="taskModal" class="modal">
+            <div class="modal-content">
+                <h2>Создание новой задачи</h2>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="taskUser">Сотрудник:</label>
+                        <select id="taskUser" name="userId" required>
+                            <option value="">Выберите сотрудника</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskTitle">Название задачи:</label>
+                        <input type="text" id="taskTitle" name="title" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskDescription">Описание:</label>
+                        <textarea id="taskDescription" name="description"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskDeadline">Срок выполнения:</label>
+                        <input type="datetime-local" id="taskDeadline" name="date" required>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="cancel-btn" id="cancelTask" onclick="closeWindow()">Назад</button>
+                        <button type="submit" class="submit-btn">Создать</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            async function loadUsers() {
+                try {
+                    const response = await fetch('/api/users');
+                    if (!response.ok) throw new Error('Ошибка загрузки данных');
+
+                    const tasks = await response.json();
+                    const taskList = document.getElementById('usersList');
+                    taskList.innerHTML = '';
+
+                    if (tasks.length === 0) {
+                        taskList.innerHTML = '<h1 class="subtitle__empty">Нет задач.</h1>';
+                        return;
+                    }
+
+                    tasks.forEach(user => {
+                        const taskItem = document.createElement('div');
+                        taskItem.className = 'task-item';
+                        taskItem.innerHTML = ` <div class="task-title">${user.username}</div> 
+                                               <button class="edit-button" onclick="showList(${user.id})"> Просмотр </button>`;
+                        taskList.appendChild(taskItem);
+                    });
+
+                } catch (error) {
+                    console.error(error);
+                    document.getElementById('usersList').innerHTML = '<p style="color:red;">Ошибка загрузки задач.</p>';
+                }
+            }
+            
+            let allTasks = [];
+            async function showList(userId){
+                try{
+                const response = await fetch(`/user/${userId}`);
+                allTasks = await response.json();
+                const taskList = document.getElementById('taskList');
+                taskList.innerHTML = '';
+
+                if (allTasks.length === 0) {
+                    taskList.innerHTML = '<h1 class="subtitle__empty">Нет задач.</h1>';
+                    return;
+                }
+
+                allTasks.forEach(task => {
+                    const taskItem = document.createElement('div');
+                    taskItem.className = 'task-item';
+                    taskItem.id = 'task-' + task.id;
+                    taskItem.innerHTML = `
+                        <div class="task-title">${task.title}</div>
+                        <button class="edit-button" onclick="showDetails(${task.id})"> Выбрать </button>
+                        <button class="edit-button" style="background:red; margin-right:70px;" onclick="deleteTask(${task.id})"> Удалить </button>
+                    `;
+                    taskList.appendChild(taskItem);
+                });
+                } catch (error) {
+                    console.error(error);
+                    document.getElementById('taskList').innerHTML = '<p style="color:red;">Ошибка загрузки задач.</p>';
+                }
+            }
+
+            async function deleteTask(taskId){
+                if (!confirm("Вы уверены, что хотите удалить эту задачу?")) {return;}
+                try {
+                    const response = await fetch(`/api/delete?taskId=${taskId}`, {
+                                method: 'DELETE'
+                            });
+
+                    const taskElement = document.getElementById('task-' + taskId);
+                    if (taskElement) {
+                        taskElement.remove();
+                    }
+
+                } catch (error) {
+                    console.error('Ошибка:', error);
+                    alert('Не удалось удалить задачу');
+                }
+            }
+
+            async function createTask(){
+                document.getElementById('taskModal').style.display = "block";
+                const userSelect = document.getElementById('taskUser');
+    
+                try {
+                    const response = await fetch('/api/users');
+                    if (!response.ok) {
+                        throw new Error('Ошибка загрузки пользователей');
+                    }
+                    const users = await response.json();
+                    userSelect.innerHTML = '<option value="">Выберите сотрудника</option>';
+                    users.forEach(user => {
+                        const option = document.createElement('option');
+                        option.value = user.id; 
+                        option.textContent = user.username;
+                        userSelect.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('Ошибка загрузки пользователей:', error);
+                    userSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
+                }
+            }
+
+            document.getElementById('taskForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                try {
+                const formData = new FormData(this);
+                const response = await fetch('/admin', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                } catch (error) {
+                    document.getElementById('error-message').textContent = 'Ошибка';
+                }
+                closeWindow();
+            })
+
+
+            async function closeWindow(){
+                document.getElementById('taskModal').style.display = "none";
+            }
+            async function showDetails(taskId){
+                console.log("Поиск задачи с ID:", taskId, "в массиве:", allTasks);
+    
+                const numTaskId = Number(taskId);
+                
+                const task = allTasks.find(t => t.id === numTaskId);
+                
+                if (!task) {
+                    console.error("Задача не найдена. Доступные ID:", allTasks.map(t => t.id));
+                    document.getElementById('detailList').innerHTML = '<p style="color:red;">Задача не найдена.</p>';
+                    return;
+                }
+
+                const detailList = document.getElementById('detailList');
+                const emptyBarHtml = document.getElementById('empty_bar').outerHTML; 
+                detailList.innerHTML = `
+                    <div class="details-form" id="detail-form">
+                        <h2>${task.title}</h2>
+                        <p><strong>Описание:</strong> ${task.description ?? 'Нет описания'}</p>
+                        <p><strong>Статус:</strong> ${task.status || 'Не указан'}</p>
+                        <p><strong>Срок выполнения:</strong> ${task.deadline || 'Не указан'}</p>
+                        <button class="edit-button" style="margin-top:-7px" id="closeDetails"> Закрыть </button>
+                    </div>
+                `;
+
+                document.getElementById('closeDetails').addEventListener('click', () => {
+                    detailList.innerHTML = emptyBarHtml;
+                });
+            }
+            window.onload = loadUsers;
+        </script>
+	</body>
+</html>
+
