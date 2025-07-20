@@ -57,7 +57,7 @@
 		</div>
 		<div class="users-list" id="usersList"></div>
         <div class="subtitle" style="margin-left:550px;">
-            <h1>Задачи сотрудника:</h1>
+            <h1>Задачи:</h1>
         </div>
         <div class="users-list" style="left:550px" id="taskList">
             <h1 class="subtitle__empty__details" id="empty_bar">
@@ -107,12 +107,14 @@
             </div>
         </div>
         <script>
+            let allUsers = [];
             async function loadUsers() {
                 try {
                     const response = await fetch('/api/users');
                     if (!response.ok) throw new Error('Ошибка загрузки данных');
 
                     const tasks = await response.json();
+                    allUsers=tasks;
                     const taskList = document.getElementById('usersList');
                     taskList.innerHTML = '';
 
@@ -136,7 +138,6 @@
             }
             
             let allTasks = [];
-            let flag=false;
             async function showList(userId){
                 try{
                 const response = await fetch(`/user/${userId}`);
@@ -145,12 +146,14 @@
                 taskList.innerHTML = '';
                 detailList.innerHTML = '';
                 detailList.innerHTML = '<h1 class="subtitle__empty__details" id="empty_bar">Выберите интересующую задачу</h1>';
-                
+
+                const thisUser = allUsers.find(u => u.id === userId);
                 if (allTasks.length === 0) {
-                    taskList.innerHTML = '<h1 class="subtitle__empty">Нет задач.</h1>';
+                    taskList.innerHTML = `<h1 class="subtitle__empty">У пользователя ${thisUser.username} нет задач.</h1>`
                     return;
                 }
-
+                
+                taskList.innerHTML = `<h1 class="subtitle__empty">Задачи пользователя ${thisUser.username}:</h1>`;
                 allTasks.forEach(task => {
                     const taskItem = document.createElement('div');
                     taskItem.className = 'task-item';
