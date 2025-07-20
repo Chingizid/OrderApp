@@ -143,7 +143,9 @@
                 allTasks = await response.json();
                 const taskList = document.getElementById('taskList');
                 taskList.innerHTML = '';
-
+                detailList.innerHTML = '';
+                detailList.innerHTML = '<h1 class="subtitle__empty__details" id="empty_bar">Выберите интересующую задачу</h1>';
+                
                 if (allTasks.length === 0) {
                     taskList.innerHTML = '<h1 class="subtitle__empty">Нет задач.</h1>';
                     return;
