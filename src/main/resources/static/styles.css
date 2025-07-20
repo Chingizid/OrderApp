@@ -125,6 +125,7 @@
 
         #detail-form *{
             margin-left: 5px;
+			margin-top:-1px;
         }
         .detail-form h2 {
             color: #2c3e50;
@@ -132,9 +133,10 @@
             border-bottom: 1px solid #eee;
             padding-bottom: 10px;
         }
-        .detail-form p {
-            margin: 8px 0;
-            line-height: 1.5;
+		.details-form p {
+            word-wrap: break-word; 
+            white-space: pre-line;
+            margin-bottom: 10px;
         }
         .detail-form strong {
             color: #2c3e50;
