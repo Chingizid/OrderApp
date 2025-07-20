@@ -142,7 +142,7 @@
 
         currentTaskId = taskId;
         document.getElementById('detail-title').textContent = task.title;
-        document.getElementById('detail-description').textContent = task.description ?? 'Нет описания';
+        document.getElementById('detail-description').innerHTML = (task.description ?? 'Нет описания').replace(/\n/g, '<br>');
         document.getElementById('detail-status').textContent = getStatusText(task.status); 
         document.getElementById('detail-deadline').textContent = task.deadline || 'Не указан';
         document.getElementById('empty_bar').style.display = 'none';

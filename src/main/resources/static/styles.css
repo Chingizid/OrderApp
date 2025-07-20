@@ -83,15 +83,16 @@
             font-size: 14px;
             float: right;
         }
-		.detail-form{
+		.detail-form {
             position: relative;
-            display:none;
+            display: none; 
             background-color: white;
             border-radius: 5px;
             width: 350px;
-            height:95%;
-            margin-left:25px;
-            margin-top:15px;
+            height: auto;
+            margin-left: 12px;
+            margin-top: 15px;
+            padding: 15px;
         }
         .modal-window{
             position: fixed;
@@ -133,7 +134,7 @@
             border-bottom: 1px solid #eee;
             padding-bottom: 10px;
         }
-		.details-form p {
+		.detail-form p {
             word-wrap: break-word; 
             white-space: pre-line;
             margin-bottom: 10px;
